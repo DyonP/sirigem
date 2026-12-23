@@ -1,0 +1,79 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ipa.yml"
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: SiriGem
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen and generate project
+        working-directory: ios
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Build unsigned iOS archive
+        working-directory: ios
+        run: |
+          xcodebuild clean archive \
+            -project "${APP_NAME}.xcodeproj" \
+            -scheme "${APP_NAME}" \
+            -configuration Release \
+            -archivePath "build/${APP_NAME}.xcarchive" \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R "build/${APP_NAME}.xcarchive/Products/Applications/${APP_NAME}.app" Payload/
+          zip -qry "${APP_NAME}.ipa" Payload
+          rm -rf Payload
+          ls -lh "${APP_NAME}.ipa"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: "${{ env.APP_NAME }}-unsigned-ipa"
+          path: "ios/${{ env.APP_NAME }}.ipa"
+          retention-days: 90
+
+      - name: Publish latest release (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Native iOS Build (Unsigned IPA)
+          prerelease: false
+          make_latest: "true"
+          files: "ios/${{ env.APP_NAME }}.ipa"
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: "ios/${{ env.APP_NAME }}.ipa"

@@ -1,0 +1,23 @@
+{
+  "name": "SiriGem Personal Source",
+  "identifier": "com.dyonp.sirigem.source",
+  "apps": [
+    {
+      "name": "SiriGem",
+      "bundleIdentifier": "com.dyonp.sirigem",
+      "developerName": "DyonP",
+      "localizedDescription": "Native SwiftUI Two-Stage Gemini Orchestrator with encrypted iOS Keychain API key storage, Face ID lock, and Siri App Intents. Built for $0 on GitHub Actions.",
+      "iconURL": "https://dyonp.github.io/sirigem/icon-512.png",
+      "tintColor": "#0A84FF",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-23",
+          "downloadURL": "https://github.com/DyonP/sirigem/releases/download/latest/SiriGem.ipa",
+          "size": 0,
+          "minOSVersion": "17.0"
+        }
+      ]
+    }
+  ]
+}
